@@ -1,0 +1,60 @@
+from datetime import datetime
+from typing import AsyncIterator, Awaitable, Callable
+
+from aiogoogle import Aiogoogle
+from aiogoogle.auth.creds import ClientCreds, UserCreds
+
+from src.domain import Event
+
+MAX_RESULTS = 250  # максимум, который отдаёт Google за один запрос
+
+CredsRefreshedCallback = Callable[[dict], Awaitable[None]]
+
+
+class GoogleCalendarAPI:
+    def __init__(
+        self,
+        calendar_id: str,
+        user_creds: dict,
+        client_creds: dict,
+        on_creds_refreshed: CredsRefreshedCallback | None = None,
+    ) -> None:
+        self._calendar_id = calendar_id
+        self._user_creds = UserCreds(**user_creds)
+        self._client_creds = ClientCreds(**client_creds)
+        self._on_creds_refreshed = on_creds_refreshed
+
+    async def _refresh_creds(self, aiogoogle: Aiogoogle) -> None:
+        """Обновляет access_token, если он истёк, и сохраняет новые креды через колбэк."""
+        if not self._user_creds.get('refresh_token'):
+            return
+        refreshed, creds = await aiogoogle.oauth2.refresh(self._user_creds, self._client_creds)
+        if not refreshed:
+            return
+        self._user_creds = UserCreds(**creds)
+        if self._on_creds_refreshed is not None:
+            await self._on_creds_refreshed(dict(self._user_creds))
+
+    async def get_events_iter(self, time_min: datetime, time_max: datetime) -> AsyncIterator[Event]:
+        async with Aiogoogle(user_creds=self._user_creds, client_creds=self._client_creds) as aiogoogle:
+            await self._refresh_creds(aiogoogle)
+            calendar = await aiogoogle.discover('calendar')
+            page_token = None
+            while True:
+                response = await aiogoogle.as_user(
+                    calendar.events.list(
+                        calendarId=self._calendar_id,
+                        maxResults=MAX_RESULTS,
+                        orderBy='startTime',
+                        singleEvents=True,
+                        timeMin=time_min.isoformat(),
+                        timeMax=time_max.isoformat(),
+                        pageToken=page_token,
+                    ),
+                    user_creds=self._user_creds,
+                )
+                for item in response.get('items', []):
+                    yield Event.from_dict(item)
+                page_token = response.get('nextPageToken')
+                if not page_token:
+                    break
