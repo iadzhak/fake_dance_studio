@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <div class="mb-3">
+            <button type="button" class="btn btn-outline-primary" id="preset-today">Сегодня</button>
+            <button type="button" class="btn btn-outline-primary" id="preset-week">Последние 7 дней</button>
+        </div>
+        <form id="report-form" class="row g-3 align-items-end">
+            <div class="col-auto">
+                <label class="form-label" for="start">От</label>
+                <input type="date" class="form-control" id="start" value="{{ today }}" required>
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="end">До</label>
+                <input type="date" class="form-control" id="end" value="{{ today }}" required>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary" id="submit-btn">Скачать отчёт</button>
+            </div>
+        </form>
+        <div id="report-error" class="alert alert-danger mt-3 d-none" role="alert"></div>
+    </div>
+</div>
+{% endblock content %}
+{% block script %}
+{{ super() }}
+<script>
+(function () {
+    const reportUrl = {{ report_url | tojson }};
+    const googlePageUrl = {{ google_page_url | tojson }};
+    const today = {{ today | tojson }};
+    const startEl = document.getElementById('start');
+    const endEl = document.getElementById('end');
+    const errorEl = document.getElementById('report-error');
+    const buttons = document.querySelectorAll('#report-form button, #preset-today, #preset-week');
+
+    function showError(text, linkUrl, linkText) {
+        errorEl.textContent = text;
+        if (linkUrl) {
+            errorEl.append(' ');
+            const a = document.createElement('a');
+            a.href = linkUrl;
+            a.textContent = linkText;
+            errorEl.append(a);
+        }
+        errorEl.classList.remove('d-none');
+    }
+
+    function shiftDays(iso, days) {
+        const d = new Date(iso + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
+    }
+
+    async function downloadReport(start, end) {
+        errorEl.classList.add('d-none');
+        buttons.forEach(b => b.disabled = true);
+        try {
+            const resp = await fetch(reportUrl + '?' + new URLSearchParams({start, end}));
+            if (resp.ok) {
+                const blob = await resp.blob();
+                const m = /filename="?([^";]+)"?/.exec(resp.headers.get('Content-Disposition') || '');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = m ? m[1] : 'report.xlsx';
+                document.body.append(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(a.href);
+                return;
+            }
+            let body = null;
+            try { body = await resp.json(); } catch (e) {}
+            if (resp.status === 422 && body && Array.isArray(body.detail)) {
+                showError(body.detail.map(d => d.msg.replace(/^Value error, /, '')).join('; '));
+            } else if (resp.status === 401 && body && body.error === 'google_auth_required') {
+                showError('Требуется авторизация в Google.', googlePageUrl, 'Перейти к авторизации');
+            } else if (resp.status === 502 || resp.status === 503) {
+                const retry = resp.headers.get('Retry-After');
+                showError('Сервис временно недоступен.' + (retry ? ' Повторите через ' + retry + ' с.' : ''));
+            } else {
+                showError('Не удалось получить отчёт (HTTP ' + resp.status + ').');
+            }
+        } catch (e) {
+            showError('Сетевая ошибка. Проверьте соединение.');
+        } finally {
+            buttons.forEach(b => b.disabled = false);
+        }
+    }
+
+    document.getElementById('report-form').addEventListener('submit', e => {
+        e.preventDefault();
+        downloadReport(startEl.value, endEl.value);
+    });
+    document.getElementById('preset-today').addEventListener('click', () => {
+        startEl.value = endEl.value = today;
+    });
+    document.getElementById('preset-week').addEventListener('click', () => {
+        startEl.value = shiftDays(today, -6);
+        endEl.value = today;
+    });
+})();
+</script>
+{% endblock script %}

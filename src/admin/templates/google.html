@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        {% if has_google_creds %}
+        <div class="alert alert-success mb-0" role="alert">
+            Авторизация в Google Calendar пройдена.
+        </div>
+        {% else %}
+        <div class="alert alert-warning" role="alert">
+            Требуется авторизация в Google Calendar.
+        </div>
+        <a class="btn btn-primary" href="{{ google_auth_url }}">Авторизоваться в Google</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

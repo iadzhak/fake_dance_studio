@@ -22,3 +22,4 @@ class ConfigRepo:
             set_={'payload': stmt.excluded.payload}
         )
         await self._session.execute(stmt)
+        await self._session.commit()

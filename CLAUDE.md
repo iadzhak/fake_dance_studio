@@ -15,7 +15,7 @@ FastAPI-сервис, который читает Google Calendar, класси�
 - Миграции: `uv run alembic upgrade head`; новая миграция: `uv run alembic revision --autogenerate -m "msg"`
 - Dev-сервер: `uv run fastapi dev` (entrypoint `src.api.app:app` задан в `pyproject.toml`)
 
-`.env` (в .gitignore) должен содержать все поля из `src/core/settings.py`: `SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CALENDAR_ID`, `POSTGRES_*`, опционально `TZ_NAME` (по умолчанию Europe/Moscow). Settings создаётся при импорте, поэтому импорт чего-либо из `src.core.settings` без `.env` падает.
+`.env` (в .gitignore) должен содержать все поля из `src/core/settings.py`: `SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CALENDAR_ID`, `POSTGRES_*`, `GROQ_API_KEY`, `GROQ_MODEL`, `WORK_START`/`WORK_END` (`ЧЧ:ММ`), опционально `TZ_NAME` (по умолчанию Europe/Moscow). Settings создаётся при импорте, поэтому импорт чего-либо из `src.core.settings` без `.env` падает.
 
 ## Архитектура
 

@@ -6,6 +6,7 @@ from aiogoogle.auth.creds import ClientCreds, UserCreds
 
 from src.domain import Event, GoogleAuthError
 from src.integrations.google_calendar.errors import translate_errors
+from src.core.metrics import google_api_calls_total
 
 MAX_RESULTS = 250  # максимум, который отдаёт Google за один запрос
 
@@ -59,6 +60,7 @@ class GoogleCalendarAPI:
                         ),
                         user_creds=self._user_creds,
                     )
+                    google_api_calls_total.inc()
                 for item in response.get('items', []):
                     yield Event.from_dict(item)
                 page_token = response.get('nextPageToken')
