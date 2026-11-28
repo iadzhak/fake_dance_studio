@@ -1,16 +1,11 @@
 from dataclasses import dataclass
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 
 @dataclass
 class Config:
-    google_creds: dict
+    google_user_creds: dict
 
-    def is_google_valid(self, time_zone: str) -> bool:
-        now = datetime.now(tz=ZoneInfo(time_zone))
-        expires_at: str | None = self.google_creds.get('expires_at')
-        if expires_at is None:
-            return False
-        expires = datetime.fromisoformat(expires_at).replace(tzinfo=ZoneInfo('UTC'))
-        return expires > now
+    def has_google_creds(self) -> bool:
+        # expires_at относится к access token, он обновляется через refresh (on_creds_refreshed),
+        # поэтому проверяем только наличие сохранённых кредов.
+        return bool(self.google_user_creds)

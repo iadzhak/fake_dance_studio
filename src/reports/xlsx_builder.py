@@ -23,8 +23,8 @@ def _pretty_day(d: date) -> str:
 
 
 class Report:
-    def __init__(self, color_mapper: dict[str, str] | None = None) -> None:
-        self._mapper = {**(color_mapper or {}), '': STUDIO_NAME}
+    def __init__(self, color_mapper: dict[int, str] | None = None) -> None:
+        self._mapper = {**(color_mapper or {}), None: STUDIO_NAME}
 
     def make_xlsx(self, events: list[Event]) -> bytes:
         output = io.BytesIO()
@@ -53,7 +53,7 @@ class Report:
         workbook.close()
         return output.getvalue()
 
-    def _teacher_name(self, color_id: str) -> str:
+    def _teacher_name(self, color_id: int | None) -> str:
         return self._mapper.get(color_id) or f'Преподаватель #{color_id}'
 
     def _group_events(self, events: list[Event]) -> dict[str, dict[date, list[Lesson]]]:

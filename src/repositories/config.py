@@ -10,13 +10,13 @@ class ConfigRepo:
         self._session = session
 
     async def get_config(self) -> Config:
-        google_creds = await self._session.get(ConfigORM, 'google_creds')
+        google_user_creds = await self._session.get(ConfigORM, 'google_user_creds')
         return Config(
-            google_creds=google_creds.payload if google_creds else {}
+            google_user_creds=google_user_creds.payload if google_user_creds else {}
         )
 
     async def set_google_creds(self, google_creds: dict):
-        stmt = insert(ConfigORM).values(id='google_creds', payload=google_creds)
+        stmt = insert(ConfigORM).values(id='google_user_creds', payload=google_creds)
         stmt = stmt.on_conflict_do_update(
             index_elements=['id'],
             set_={'payload': stmt.excluded.payload}

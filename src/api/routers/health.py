@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 
 from src.api.deps import ConfigRepoDep
-from src.core.settings import settings
 
 router = APIRouter()
 
@@ -11,5 +10,5 @@ async def health(config_repo: ConfigRepoDep):
     config = await config_repo.get_config()
     return {
         'status': 'ok',
-        'google_access': config.is_google_valid(settings.tz_name)
+        'google_access': config.has_google_creds()
     }

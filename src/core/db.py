@@ -18,6 +18,4 @@ async def get_session():
 
 
 class Base(DeclarativeBase):
-    @declared_attr
-    def __tablename__(cls) -> str:
-        return cls.__name__.lower() + 's'
+    pass

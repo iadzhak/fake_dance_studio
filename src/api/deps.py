@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.repositories.teacher import TeacherRepo
 from src.core.db import get_session
 from src.repositories.config import ConfigRepo
 from src.core.settings import settings
@@ -17,18 +18,27 @@ async def get_config_repo(session: SessionDep):
     return ConfigRepo(session)
 
 
+async def get_teacher_repo(session: SessionDep):
+    return TeacherRepo(session)
+
+
 ConfigRepoDep = Annotated[ConfigRepo, Depends(get_config_repo)]
+TeacherRepoDep = Annotated[TeacherRepo, Depends(get_teacher_repo)]
 
 
-async def get_report_service(config_repo: ConfigRepoDep):
+async def get_report_service(
+    config_repo: ConfigRepoDep,
+    teacher_repo: TeacherRepoDep,
+):
     config = await config_repo.get_config()
+    teacher_mapper = await teacher_repo.get_id_mapper()
     calendar = GoogleCalendarAPI(
-        settings.calendar_id,
-        config.google_creds,
-        settings.google_client_creds,
+        calendar_id=settings.calendar_id,
+        user_creds=config.google_user_creds,
+        client_creds=settings.google_client_creds,
         on_creds_refreshed=config_repo.set_google_creds,
     )
-    return ReportService(calendar, Report())
+    return ReportService(calendar, Report(teacher_mapper))
 
 
 ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]

@@ -13,7 +13,7 @@ dependencies = [
     "pydantic>=2.14.3",
     "pydantic-settings>=2.16.3",
     "sqlalchemy[asyncio]>=2.1.8",
-    "starlette-admin>=1.0.3",
+    "starlette-admin[i18n]>=1.0.3",
     "xlsxwriter>=3.3.1",
 ]
 

@@ -4,7 +4,8 @@ from typing import AsyncIterator, Awaitable, Callable
 from aiogoogle import Aiogoogle
 from aiogoogle.auth.creds import ClientCreds, UserCreds
 
-from src.domain import Event
+from src.domain import Event, GoogleAuthError
+from src.integrations.google_calendar.errors import translate_errors
 
 MAX_RESULTS = 250  # максимум, который отдаёт Google за один запрос
 
@@ -20,6 +21,8 @@ class GoogleCalendarAPI:
         on_creds_refreshed: CredsRefreshedCallback | None = None,
     ) -> None:
         self._calendar_id = calendar_id
+        if not user_creds.get('access_token') and not user_creds.get('refresh_token'):
+            raise GoogleAuthError('Google-креды не найдены. Пройдите авторизацию через /google/auth.')
         self._user_creds = UserCreds(**user_creds)
         self._client_creds = ClientCreds(**client_creds)
         self._on_creds_refreshed = on_creds_refreshed
@@ -28,7 +31,8 @@ class GoogleCalendarAPI:
         """Обновляет access_token, если он истёк, и сохраняет новые креды через колбэк."""
         if not self._user_creds.get('refresh_token'):
             return
-        refreshed, creds = await aiogoogle.oauth2.refresh(self._user_creds, self._client_creds)
+        with translate_errors():
+            refreshed, creds = await aiogoogle.oauth2.refresh(self._user_creds, self._client_creds)
         if not refreshed:
             return
         self._user_creds = UserCreds(**creds)
@@ -38,21 +42,23 @@ class GoogleCalendarAPI:
     async def get_events_iter(self, time_min: datetime, time_max: datetime) -> AsyncIterator[Event]:
         async with Aiogoogle(user_creds=self._user_creds, client_creds=self._client_creds) as aiogoogle:
             await self._refresh_creds(aiogoogle)
-            calendar = await aiogoogle.discover('calendar')
+            with translate_errors():
+                calendar = await aiogoogle.discover('calendar')
             page_token = None
             while True:
-                response = await aiogoogle.as_user(
-                    calendar.events.list(
-                        calendarId=self._calendar_id,
-                        maxResults=MAX_RESULTS,
-                        orderBy='startTime',
-                        singleEvents=True,
-                        timeMin=time_min.isoformat(),
-                        timeMax=time_max.isoformat(),
-                        pageToken=page_token,
-                    ),
-                    user_creds=self._user_creds,
-                )
+                with translate_errors():
+                    response = await aiogoogle.as_user(
+                        calendar.events.list(
+                            calendarId=self._calendar_id,
+                            maxResults=MAX_RESULTS,
+                            orderBy='startTime',
+                            singleEvents=True,
+                            timeMin=time_min.isoformat(),
+                            timeMax=time_max.isoformat(),
+                            pageToken=page_token,
+                        ),
+                        user_creds=self._user_creds,
+                    )
                 for item in response.get('items', []):
                     yield Event.from_dict(item)
                 page_token = response.get('nextPageToken')

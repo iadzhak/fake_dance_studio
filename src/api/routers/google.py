@@ -5,6 +5,7 @@ from fastapi.responses import RedirectResponse, JSONResponse, PlainTextResponse
 
 from src.api.deps import ConfigRepoDep
 from src.core.settings import settings
+from src.integrations.google_calendar.errors import translate_errors
 
 router = APIRouter()
 
@@ -56,10 +57,11 @@ async def callback(
     )
 
     if code is not None:
-        full_user_creds = await aiogoogle.oauth2.build_user_creds(
-            grant=code,
-            client_creds=client_creds
-        )
+        with translate_errors():
+            full_user_creds = await aiogoogle.oauth2.build_user_creds(
+                grant=code,
+                client_creds=client_creds
+            )
 
         await config_repo.set_google_creds(dict(full_user_creds))
         return PlainTextResponse('Авторизация прошла успешно. Можно продолжать пользоваться.')

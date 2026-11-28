@@ -1,0 +1,28 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.domain.teacher import Teacher
+from src.models import TeacherORM
+
+
+class TeacherRepo:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get_all(self) -> list[Teacher]:
+        result = await self._session.execute(
+            select(TeacherORM)
+        )
+        return [_construct(r) for r in result.scalars().all()]
+
+    async def get_id_mapper(self) -> dict[int, str]:
+        teachers = await self.get_all()
+        return {t.id: t.full_name for t in teachers}
+
+
+def _construct(teacher: TeacherORM) -> Teacher:
+    return Teacher(
+        id=teacher.id,
+        name=teacher.name,
+        surname=teacher.surname
+    )
