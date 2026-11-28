@@ -16,3 +16,16 @@ wheels/
 
 # Secrets
 .env
+
+# Session files
+*.session
+*.session-journal
+
+# LangGraph runtime
+.langgraph_api/
+
+# Dev plans (generated)
+.gigacode/plans/
+
+# Alembic migrations (not ready yet)
+# alembic/versions/
