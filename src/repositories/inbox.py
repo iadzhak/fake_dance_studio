@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, update, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.dialects.postgresql import insert
 
@@ -30,28 +30,43 @@ class InboxRepo:
         await self._session.execute(stmt)
         await self._session.flush()
 
+    def _filter_pending(self, max_attempts: int):
+        return or_(
+            InboxORM.status == EventStatus.PENDING,
+            and_(
+                InboxORM.status == EventStatus.FAILED,
+                InboxORM.attempts < max_attempts
+            )
+        )
+
     async def get_debounce_chat_ids(
         self,
         messenger: str,
         debounce: int = 10,
-        limit: int = 10
+        limit: int = 10,
+        max_attempts: int = 3
     ) -> list[str]:
         """Получить необработанные чаты мессенджера прошедших debounce filter."""
         stmt = select(InboxORM.chat_id).where(
             InboxORM.messenger == messenger,
-            InboxORM.status == EventStatus.PENDING
+            self._filter_pending(max_attempts)
         ).group_by(InboxORM.chat_id).having(
             func.max(InboxORM.created_at) <= func.now() - timedelta(seconds=debounce))
         stmt = stmt.limit(limit)
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
 
-    async def get_by_messenger_chat_id(self, messenger: str, chat_id: str) -> list[InboxORM]:
+    async def get_by_messenger_chat_id(
+        self,
+        messenger: str,
+        chat_id: str,
+        max_attempts: int = 3
+    ) -> list[InboxORM]:
         """Получить сообщения чата."""
         stmt = select(InboxORM).where(
             InboxORM.messenger == messenger,
             InboxORM.chat_id == chat_id,
-            InboxORM.status == EventStatus.PENDING
+            self._filter_pending(max_attempts)
         )
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
