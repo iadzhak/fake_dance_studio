@@ -22,4 +22,7 @@ class ConfigRepo:
             set_={'payload': stmt.excluded.payload}
         )
         await self._session.execute(stmt)
+        await self._session.flush()
+
+    async def commit(self) -> None:
         await self._session.commit()

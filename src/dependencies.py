@@ -14,6 +14,7 @@ from src.core.db import SessionLocal
 from src.repositories.config import ConfigRepo
 from src.repositories.teacher import TeacherRepo
 from src.integrations.google_calendar.client import GoogleCalendarAPI
+from src.uow import UnitOfWork
 
 
 class DIP(Provider):
@@ -77,6 +78,10 @@ class DIP(Provider):
     @provide(scope=Scope.REQUEST)
     async def provide_client_repo(self, session: AsyncSession) -> ClientRepo:
         return ClientRepo(session)
+
+    @provide(scope=Scope.REQUEST)
+    async def provide_uow(self) -> UnitOfWork:
+        return UnitOfWork(SessionLocal)
 
 
 container = make_async_container(DIP())

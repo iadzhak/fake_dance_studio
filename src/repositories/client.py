@@ -32,7 +32,7 @@ class ClientRepo:
             tg_username=tg_username
         ).on_conflict_do_nothing().returning(ClientORM)
         result = await self._session.execute(stmt)
-        await self._session.commit()
+        await self._session.flush()
         client = result.scalars().first()
         return _construct(client) if client else await self.get_by_tg(tg_username)
 

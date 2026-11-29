@@ -64,6 +64,7 @@ async def callback(
             )
 
         await config_repo.set_google_creds(dict(full_user_creds))
+        await config_repo.commit()
         return PlainTextResponse('Авторизация прошла успешно. Можно продолжать пользоваться.')
 
     return PlainTextResponse('Ошибка приложения. Не удалось пройти авторизацию в Google Calendar.')

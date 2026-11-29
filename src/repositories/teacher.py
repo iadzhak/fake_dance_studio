@@ -18,13 +18,6 @@ class TeacherRepo:
         )
         return [_construct(r) for r in result.scalars().all()]
 
-    async def get_all_names(self, for_booking: bool = False) -> list[str]:
-        stmt = select(TeacherORM.name, TeacherORM.surname)
-        if for_booking:
-            stmt = stmt.where(TeacherORM.is_booking_available.is_(True))
-        result = await self._session.execute(stmt)
-        return [' '.join(r) for r in result.scalars().all()]
-
     async def get_id_mapper(self, for_booking: bool = False) -> dict[int, str]:
         teachers = await self.get_all(for_booking=for_booking)
         return {t.id: t.full_name for t in teachers}

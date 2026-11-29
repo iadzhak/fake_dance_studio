@@ -30,13 +30,17 @@ async def get_report_service(
     config_repo: ConfigRepoDep,
     teacher_repo: TeacherRepoDep,
 ):
+    async def save_google_creds_callback(google_creds):
+        await config_repo.set_google_creds(google_creds)
+        await config_repo.commit()
+
     config = await config_repo.get_config()
     teacher_mapper = await teacher_repo.get_id_mapper()
     calendar = GoogleCalendarAPI(
         calendar_id=settings.calendar_id,
         user_creds=config.google_user_creds,
         client_creds=settings.google_client_creds,
-        on_creds_refreshed=config_repo.set_google_creds,
+        on_creds_refreshed=save_google_creds_callback,
     )
     return ReportService(calendar, Report(teacher_mapper))
 
