@@ -17,7 +17,7 @@ class ReportRequest(BaseModel):
 
     @model_validator(mode='after')
     def check_max_period(self) -> Self:
-        if self.start >= self.end:
+        if self.start > self.end:
             raise ValueError('Некорректные даты.')
         if self.end - self.start > timedelta(days=7):
             raise ValueError('Максимальный период 7 дней.')
