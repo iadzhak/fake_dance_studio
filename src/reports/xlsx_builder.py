@@ -6,7 +6,7 @@ import xlsxwriter
 from xlsxwriter.format import Format
 from xlsxwriter.worksheet import Worksheet
 
-from src.domain import Lesson, Lesson
+from src.domain import Lesson
 
 WEEKDAYS = ('ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС')
 STUDIO_NAME = 'Студия'
@@ -23,8 +23,13 @@ def _pretty_day(d: date) -> str:
 
 
 class Report:
-    def __init__(self, color_mapper: dict[int, str] | None = None) -> None:
+    def __init__(
+        self,
+        color_mapper: dict[int, str] | None = None,
+        groups: list[str] | None = None,
+    ) -> None:
         self._mapper = {**(color_mapper or {}), None: STUDIO_NAME}
+        self._groups = [RENTAL_CAPTION, BUSY_CAPTION]
 
     def make_xlsx(self, events: list[Lesson]) -> bytes:
         output = io.BytesIO()
@@ -60,29 +65,41 @@ class Report:
         result: dict[str, dict[date, list[Lesson]]] = defaultdict(dict)
         for event in events:
             teacher = self._teacher_name(event.colorId)
-            result[teacher].setdefault(event.start.date(), []).append(Lesson.from_event(event))
-        return result
+            result[teacher].setdefault(event.start.date(), []).append(event)
+        sorted_keys = sorted(result.keys(), key=lambda k: (k != STUDIO_NAME, k))
+        return {k: result[k] for k in sorted_keys}
 
     @staticmethod
     def _write_lesson(ws: Worksheet, row: int, col: int, lesson: Lesson, fmt: Format) -> None:
-        ws.write_rich_string(row, col, fmt, f'{lesson.start:%H:%M}', lesson.description)
+        ws.write_rich_string(row, col, fmt, f'{lesson.start:%H:%M}', f' ({lesson.duration_pretty}) ', lesson.summary)
 
     def _write_day(self, ws: Worksheet, row: int, col: int, lessons: list[Lesson], fmt: Format) -> int:
-        """Пишет уроки дня, затем блоки «Аренда» и «Занят». Возвращает первую свободную строку."""
-        busy = [lesson for lesson in lessons if lesson.is_busy]
-        rentals = [lesson for lesson in lessons if lesson.is_rental and not lesson.is_busy]
-        regular = [lesson for lesson in lessons if not lesson.is_busy and not lesson.is_rental]
+        """Пишет уроки дня разделяя их на блоки по условным группам. Возвращает первую свободную строку."""
 
-        for lesson in regular:
+        classified: dict[str | None, list[Lesson]] = defaultdict(list)
+        for lesson in lessons:
+            key = self._classify(lesson)
+            classified[key].append(lesson)
+
+        for lesson in classified.get(None, []):
             self._write_lesson(ws, row, col, lesson, fmt)
             row += 1
-        for caption, group in ((RENTAL_CAPTION, rentals), (BUSY_CAPTION, busy)):
-            if not group:
+        for group_name in self._groups:
+            group_lessons = classified.get(group_name)
+            if not group_lessons:
                 continue
             row += 1
-            ws.write(row, col, caption, fmt)
+            ws.write(row, col, group_name, fmt)
             row += 1
-            for lesson in group:
+            for lesson in group_lessons:
                 self._write_lesson(ws, row, col, lesson, fmt)
                 row += 1
+
         return row
+
+    def _classify(self, lesson: Lesson) -> str | None:
+        text = lesson.full_description
+        for group in self._groups:
+            if group.lower() in text.lower():
+                return group
+        return None

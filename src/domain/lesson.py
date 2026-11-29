@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def _parse_color_id(value: str | int | None) -> int | None:
@@ -8,6 +8,20 @@ def _parse_color_id(value: str | int | None) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _pretty_duration(t: timedelta) -> str:
+    days = t.days
+    hours = t.seconds // 3600
+    minutes = t.seconds // 60 % 60
+    result = []
+    if days > 0:
+        result.append(f'{days}д.')
+    if hours > 0:
+        result.append(f'{hours}ч.')
+    if minutes > 0:
+        result.append(f'{minutes}м.')
+    return ' '.join(result)
 
 
 @dataclass
@@ -29,3 +43,15 @@ class Lesson:
             summary=data.get('summary', ''),
             description=data.get('description', ''),
         )
+
+    @property
+    def full_description(self) -> str:
+        return f'{self.summary}\n{self.description}'
+
+    @property
+    def duration(self) -> timedelta:
+        return self.end - self.start
+
+    @property
+    def duration_pretty(self) -> str:
+        return _pretty_duration(self.duration)
