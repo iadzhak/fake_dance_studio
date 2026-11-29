@@ -1,52 +1,15 @@
 from datetime import datetime
-from typing import Any
 from zoneinfo import ZoneInfo
 
 from starlette.requests import Request
 from starlette.responses import Response
-from starlette_admin import CustomView, IntegerField, StringField, BooleanField
+from starlette_admin import CustomView
 from starlette_admin.contrib.sqla import ModelView
-from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
 from starlette_admin.routing import route
 
 from src.core.db import SessionLocal
 from src.core.settings import settings
 from src.repositories.config import ConfigRepo
-
-
-class ClientView(ModelView):
-    key = 'client'
-    icon = 'fa-solid fa-people-group'
-
-    menu_label = 'Клиенты'
-    display_name = 'Клиент'
-
-    fields = [
-        IntegerField('id'),
-        StringField('name', label='Имя'),
-        StringField('surname', label='Фамилия'),
-        StringField('phone', label='Телефон'),
-        StringField('tg_username', label='@telegram'),
-        BooleanField('ai_response', label='Ответ ИИ')
-    ]
-    inline_editable_fields = ['ai_response']
-
-
-class TeacherView(ModelView):
-    key = 'teacher'
-    icon = 'fa-solid fa-user-tie'
-
-    menu_label = 'Преподаватели'
-    display_name = 'Преподаватель'
-
-    fields = [
-        IntegerField("id"),
-        StringField("name", label="Имя"),
-        StringField("surname", label="Фамилия"),
-        BooleanField("is_booking_available", label="Запись открыта"),
-    ]
-    inline_editable_fields = ['is_booking_available']
-    show_pk_in_forms = True
 
 
 def _app_prefix(request: Request) -> str:
