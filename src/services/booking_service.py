@@ -3,7 +3,7 @@ from datetime import date, time, timedelta, datetime
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
-from src.domain import Event
+from src.domain import Lesson
 from src.services.slots_service import SlotCalculator
 from src.integrations.google_calendar.client import GoogleCalendarAPI
 
@@ -49,7 +49,7 @@ class BookingService:
     def _now(self) -> datetime:
         return datetime.now(tz=self._conf.tz)
 
-    async def _get_events(self, teacher_id: int, on_date: date) -> list[Event]:
+    async def _get_events(self, teacher_id: int, on_date: date) -> list[Lesson]:
         min_limit = self._now() + self._conf.min_booking_time
         start = datetime.combine(on_date, time.min).replace(tzinfo=self._conf.tz)
         end = datetime.combine(on_date, time.max).replace(tzinfo=self._conf.tz)

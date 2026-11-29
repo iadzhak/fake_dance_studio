@@ -6,7 +6,7 @@ import xlsxwriter
 from xlsxwriter.format import Format
 from xlsxwriter.worksheet import Worksheet
 
-from src.domain import Event, Lesson
+from src.domain import Lesson, Lesson
 
 WEEKDAYS = ('ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС')
 STUDIO_NAME = 'Студия'
@@ -26,7 +26,7 @@ class Report:
     def __init__(self, color_mapper: dict[int, str] | None = None) -> None:
         self._mapper = {**(color_mapper or {}), None: STUDIO_NAME}
 
-    def make_xlsx(self, events: list[Event]) -> bytes:
+    def make_xlsx(self, events: list[Lesson]) -> bytes:
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output)
         worksheet = workbook.add_worksheet()
@@ -56,7 +56,7 @@ class Report:
     def _teacher_name(self, color_id: int | None) -> str:
         return self._mapper.get(color_id) or f'Преподаватель #{color_id}'
 
-    def _group_events(self, events: list[Event]) -> dict[str, dict[date, list[Lesson]]]:
+    def _group_events(self, events: list[Lesson]) -> dict[str, dict[date, list[Lesson]]]:
         result: dict[str, dict[date, list[Lesson]]] = defaultdict(dict)
         for event in events:
             teacher = self._teacher_name(event.colorId)

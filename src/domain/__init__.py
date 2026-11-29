@@ -7,13 +7,13 @@ from src.domain.errors import (
     NonRetryableError,
     RetryableError,
 )
-from src.domain.event import Event
+from src.domain.lesson import Lesson
 
 __all__ = [
     'CalendarAccessError',
     'Config',
     'DomainError',
-    'Event',
+    'Lesson',
     'ExternalServiceUnavailable',
     'GoogleAuthError',
     'NonRetryableError',

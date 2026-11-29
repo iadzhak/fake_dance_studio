@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, time, tzinfo
 from typing import Literal, Callable
 from zoneinfo import ZoneInfo
 
-from src.domain.event import Event
+from src.domain.lesson import Lesson
 
 
 def ceil_to_minute(dt: datetime, minute_mod: int) -> datetime:
@@ -95,7 +95,7 @@ class SlotCalculator:
             return dt.replace(tzinfo=self._config.tz)
         return dt.astimezone(self._config.tz)
 
-    def calculate_relevant_slots(self, events: list[Event], lessons: int = 1) -> list[RankedSlot]:
+    def calculate_relevant_slots(self, events: list[Lesson], lessons: int = 1) -> list[RankedSlot]:
         """Возвращает список свободных слотов на день с релевантностью.
         Используется день первого события, если передан список за несколько дней, остальные будут отброшены.
         """

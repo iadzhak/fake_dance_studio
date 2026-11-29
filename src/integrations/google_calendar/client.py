@@ -4,7 +4,7 @@ from typing import AsyncIterator, Awaitable, Callable
 from aiogoogle import Aiogoogle
 from aiogoogle.auth.creds import ClientCreds, UserCreds
 
-from src.domain import Event, GoogleAuthError
+from src.domain import Lesson, GoogleAuthError
 from src.integrations.google_calendar.errors import translate_errors
 from src.core.metrics import google_api_calls_total
 
@@ -40,7 +40,7 @@ class GoogleCalendarAPI:
         if self._on_creds_refreshed is not None:
             await self._on_creds_refreshed(dict(self._user_creds))
 
-    async def get_events_iter(self, time_min: datetime, time_max: datetime) -> AsyncIterator[Event]:
+    async def get_events_iter(self, time_min: datetime, time_max: datetime) -> AsyncIterator[Lesson]:
         async with Aiogoogle(user_creds=self._user_creds, client_creds=self._client_creds) as aiogoogle:
             await self._refresh_creds(aiogoogle)
             with translate_errors():
@@ -62,7 +62,7 @@ class GoogleCalendarAPI:
                     )
                     google_api_calls_total.inc()
                 for item in response.get('items', []):
-                    yield Event.from_dict(item)
+                    yield Lesson.from_google_dict(item)
                 page_token = response.get('nextPageToken')
                 if not page_token:
                     break
