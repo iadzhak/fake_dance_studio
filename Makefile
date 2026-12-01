@@ -6,3 +6,6 @@ send:
 
 bot:
 	python -m src.telegram.bot
+
+agent:
+	 python -m src.worker
