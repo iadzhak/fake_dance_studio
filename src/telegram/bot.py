@@ -85,6 +85,7 @@ async def main():
         await outbox_worker()
     finally:
         await app.stop()
+        # save session string
 
 
 if __name__ == '__main__':
