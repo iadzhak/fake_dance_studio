@@ -10,12 +10,14 @@ from src.dependencies import container
 from src.uow import UnitOfWork
 from src.domain.messenger import MessengerType
 from src.domain import MessageIncoming
+from src.telegram.storage import AsyncPostgresStorage
 
 app = Client(
     name='client',
     api_id=settings.tg_api_id,
     api_hash=settings.tg_api_hash,
-    skip_updates=False
+    skip_updates=False,
+    storage_engine=AsyncPostgresStorage('client')
 )
 
 
@@ -80,12 +82,12 @@ async def sending_messages():
 
 
 async def main():
-    await app.start()
+    await app.connect()
     try:
         await outbox_worker()
     finally:
         await app.stop()
-        # save session string
+        # save session
 
 
 if __name__ == '__main__':
