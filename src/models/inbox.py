@@ -24,7 +24,6 @@ class InboxORM(Base):
         DateTime(timezone=True),
         nullable=True
     )
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
     attempts: Mapped[int] = mapped_column(SmallInteger, server_default=text('0'), nullable=False)
     reason: Mapped[str | None] = mapped_column(String(250), nullable=True)
 

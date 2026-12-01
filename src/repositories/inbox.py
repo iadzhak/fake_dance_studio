@@ -24,19 +24,15 @@ class InboxRepo:
             messenger=messenger,
             chat_id=chat_id,
             message_id=message_id,
-            status=EventStatus.PENDING,
             payload=payload
         ).on_conflict_do_nothing()
         await self._session.execute(stmt)
         await self._session.flush()
 
     def _filter_pending(self, max_attempts: int):
-        return or_(
-            InboxORM.status == EventStatus.PENDING,
-            and_(
-                InboxORM.status == EventStatus.FAILED,
-                InboxORM.attempts < max_attempts
-            )
+        return and_(
+            InboxORM.processed_at.is_(None),
+            InboxORM.attempts < max_attempts
         )
 
     async def get_debounce_chat_ids(
@@ -77,7 +73,6 @@ class InboxRepo:
             InboxORM.id.in_(ids)
         ).values(
             processed_at=func.now(),
-            status=EventStatus.SUCCESS,
             attempts=InboxORM.attempts + 1
         )
         await self._session.execute(stmt)
@@ -87,27 +82,7 @@ class InboxRepo:
         stmt = update(InboxORM).where(
             InboxORM.id.in_(ids)
         ).values(
-            processed_at=func.now(),
-            status=EventStatus.FAILED,
             attempts=InboxORM.attempts + 1,
             reason=reason
         )
         await self._session.execute(stmt)
-
-
-if __name__ == '__main__':
-    import asyncio
-
-    from src.dependencies import container
-
-
-    async def main():
-        from src.uow import UnitOfWork
-        async with container() as c:
-            uow = await c.get(UnitOfWork)
-            async with uow:
-                a = await uow.inbox.get_for_processing_by_chat('telegram', 10)
-                print(a)
-
-
-    asyncio.run(main())
