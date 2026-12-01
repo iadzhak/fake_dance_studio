@@ -4,7 +4,7 @@ from starlette_admin import I18nConfig, DropDown
 from starlette_admin.contrib.sqla import Admin
 from starlette_admin.i18n import SUPPORTED_LOCALES
 
-from src.models import TeacherORM, ClientORM, InboxORM
+from src.models import TeacherORM, ClientORM, InboxORM, OutboxORM
 from src.core.db import SessionLocal
 from src.core.settings import settings
 from src.admin.views import GoogleAuthView, ReportView, TeacherView, ClientView, NonEditableView
@@ -38,13 +38,15 @@ admin.add_view(
 
 # Пункт разработчика
 inbox_view = NonEditableView(InboxORM, menu_label='Inbox', display_name='Inbox', key='inbox')
+outbox_view = NonEditableView(OutboxORM, menu_label='Outbox', display_name='Outbox', key='outbox')
 admin.add_view(
     DropDown(
         menu_label='Инструменты',
         icon='fa-solid fa-screwdriver-wrench',
         always_open=False,
         views=[
-            inbox_view
+            inbox_view,
+            outbox_view
         ]
     )
 )
