@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     groq_api_key: str
     groq_model: str
 
+    yandex_api_key: str
+    yandex_base_url: str
+    yandex_model: str
+    yandex_organization: str
+
     # SCHEDULE
     work_start: time  # WORK_START=10:00
     work_end: time  # WORK_END=22:00
