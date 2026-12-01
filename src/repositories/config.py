@@ -1,3 +1,6 @@
+import io
+
+import joblib
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.dialects.postgresql import insert
 
@@ -23,6 +26,13 @@ class ConfigRepo:
         )
         await self._session.execute(stmt)
         await self._session.flush()
+
+    async def get_classifier(self):
+        classifier_model = await self._session.get(ConfigORM, 'classifier_model')
+        if not classifier_model or not classifier_model.blob:
+            return None
+        buffer = io.BytesIO(classifier_model.blob)
+        return joblib.load(buffer)
 
     async def commit(self) -> None:
         await self._session.commit()
