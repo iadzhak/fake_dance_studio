@@ -4,8 +4,9 @@ from fastapi.responses import JSONResponse
 from src.admin.app import admin
 from src.api.routers import router
 from src.domain import GoogleAuthError, NonRetryableError, RetryableError
+from src.api.lifespan import lifespan
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 
 admin.mount_to(app)
