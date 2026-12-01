@@ -8,7 +8,7 @@ from src.domain.errors import (
     RetryableError,
 )
 from src.domain.lesson import Lesson
-from src.domain.message_event import MessageEvent
+from src.domain.message_event import MessageIncoming
 
 __all__ = [
     'CalendarAccessError',
@@ -19,5 +19,5 @@ __all__ = [
     'GoogleAuthError',
     'NonRetryableError',
     'RetryableError',
-    'MessageEvent'
+    'MessageIncoming'
 ]

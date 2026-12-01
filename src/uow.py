@@ -4,7 +4,7 @@ from types import TracebackType
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.repositories import ConfigRepo, ClientRepo, TeacherRepo, InboxRepo
+from src.repositories import ConfigRepo, ClientRepo, TeacherRepo, InboxRepo, OutboxRepo
 
 
 class UnitOfWork:
@@ -12,6 +12,7 @@ class UnitOfWork:
     clients: ClientRepo
     teachers: TeacherRepo
     inbox: InboxRepo
+    outbox: OutboxRepo
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = session_factory
@@ -23,6 +24,7 @@ class UnitOfWork:
         self.clients = ClientRepo(self._session)
         self.teachers = TeacherRepo(self._session)
         self.inbox = InboxRepo(self._session)
+        self.outbox = OutboxRepo(self._session)
         return self
 
     async def __aexit__(

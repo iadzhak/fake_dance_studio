@@ -1,11 +1,15 @@
+import asyncio
+import random
+
 from pyrogram import Client, filters
 from pyrogram.types import Message
+from pyrogram.errors import RPCError
 
 from src.core.settings import settings
 from src.dependencies import container
 from src.uow import UnitOfWork
 from src.domain.messenger import MessengerType
-from src.domain import MessageEvent
+from src.domain import MessageIncoming
 
 app = Client(
     name='client',
@@ -39,7 +43,7 @@ async def handle_message(client, message: Message) -> None:
                 return
 
             # save message
-            event = MessageEvent(
+            event = MessageIncoming(
                 client_id=student.id,
                 text=message.text,
                 outgoing=message.outgoing
@@ -53,5 +57,35 @@ async def handle_message(client, message: Message) -> None:
             await uow.commit()
 
 
+async def outbox_worker():
+    async with container() as c:
+        uow = await c.get(UnitOfWork)
+        async with uow:
+            event = await uow.outbox.get_one_pending(MessengerType.TG)
+            if event is None:
+                return
+            try:
+                await app.send_message(event.payload['chat_id'], event.payload['text'])
+                await uow.outbox.mark_success(event.id)
+            except RPCError as e:
+                await uow.outbox.mark_failed(event.id, str(e))
+            except Exception as e:
+                raise
+
+
+async def sending_messages():
+    while True:
+        await outbox_worker()
+        await asyncio.sleep(random.randint(5, 10))  # jitter sleep
+
+
+async def main():
+    await app.start()
+    try:
+        await outbox_worker()
+    finally:
+        await app.stop()
+
+
 if __name__ == '__main__':
-    app.run()
+    asyncio.run(main())

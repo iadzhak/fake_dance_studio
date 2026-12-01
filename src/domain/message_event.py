@@ -9,7 +9,7 @@ class EventStatus(StrEnum):
 
 
 @dataclass(frozen=True)
-class MessageEvent:
+class MessageIncoming:
     client_id: int
     text: str | None
     outgoing: bool
@@ -19,4 +19,16 @@ class MessageEvent:
             'client_id': self.client_id,
             'text': self.text,
             'outgoing': self.outgoing
+        }
+
+
+@dataclass(frozen=True)
+class MessageOutgoing:
+    chat_id: int
+    text: str
+
+    def as_dict(self) -> dict:
+        return {
+            'chat_id': self.chat_id,
+            'text': self.text
         }
