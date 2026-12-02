@@ -25,7 +25,7 @@ class OutboxRepo:
             OutboxORM.messenger == messenger,
             OutboxORM.processed_at.is_(None),
             OutboxORM.attempts < max_attempts
-        ).with_for_update(skip_locked=True).limit(1)
+        ).with_for_update(skip_locked=True).order_by(OutboxORM.created_at).limit(1)
         result = await self._session.execute(stmt)
         return result.scalars().first()
 
