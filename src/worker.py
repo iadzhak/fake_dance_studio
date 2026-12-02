@@ -4,64 +4,14 @@ from langchain.messages import AIMessage, HumanMessage
 from langgraph.config import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 
-from src.dependencies import container
 from src.uow import UnitOfWork
 from src.domain.message_event import MessageOutgoing
 from src.domain.messenger import MessengerType
-from src.ai.agent import agent
 from src.ai.clock import can_answer, set_handoff
 from src.core.logging import get_logger
 from src.ai.state import State
 
 logger = get_logger('Inbox')
-
-
-async def tg_worker():
-    async with container() as c:
-        uow = await c.get(UnitOfWork)
-        async with uow:
-            chat_ids = await uow.inbox.get_debounce_chat_ids(MessengerType.TG)
-            for chat_id in chat_ids:
-                key = f'{MessengerType.TG}:{chat_id}'
-                if not await uow.get_advisory_lock(key):
-                    continue
-                messages = await uow.inbox.get_by_messenger_chat_id(MessengerType.TG, chat_id)
-                agent_messages = []
-
-                state = {}
-                for message in messages:
-                    m = message.payload
-                    if m['outgoing']:
-                        agent_messages.append(AIMessage(m['text']))
-                        state['handoff'] = set_handoff()  # set handoff if it is outgoing
-                    else:
-                        agent_messages.append(HumanMessage(m['text']))
-
-                state['messages'] = agent_messages
-                response = await agent.ainvoke(
-                    state,
-                    {'configurable': {'thread_id': messages[-1].payload['client_id']}}
-                )
-
-                if can_answer(response['handoff']):
-                    msg = MessageOutgoing(chat_id=chat_id, text=response['messages'][-1].text)
-                    await uow.outbox.create(MessengerType.TG, msg.as_dict())
-
-                ids = [m.id for m in messages]
-                await uow.inbox.mark_success(ids)
-                break
-            await uow.commit()
-
-
-async def inbox_worker():
-    while True:
-        try:
-            await tg_worker()
-            await asyncio.sleep(5)
-        except Exception as e:
-            logger.error(e)
-        except asyncio.CancelledError:
-            break
 
 
 class InboxWorker:
@@ -91,14 +41,19 @@ class InboxWorker:
         await self._uow.inbox.mark_success(message_ids)
 
     async def run(self):
+        k = 0
         while True:
             try:
                 async with self._uow:
                     await self._run_once()
                     await self._uow.commit()
+                    await asyncio.sleep(self._timeout)
             except Exception as e:
-                logger.error('Ошибка работы воркера: %s', e)
-            await asyncio.sleep(self._timeout)
+                k += 1
+                logger.error('Ошибка работы воркера (%s): %s', k, e)
+                await asyncio.sleep(self._timeout * k)
+            else:
+                k = 0
 
     async def _get_chat_id(self) -> str | None:
         chat_ids = await self._uow.inbox.get_debounce_chat_ids(MessengerType.TG)
@@ -118,7 +73,7 @@ class InboxWorker:
                 state['handoff'] = set_handoff()  # set handoff if it is outgoing
             else:
                 state['messages'].append(HumanMessage(m['text']))
-        config: RunnableConfig = {'configurable': {'thread_id': messages[-1].payload['client_id']}}
+        config: RunnableConfig = {'configurable': {'thread_id': str(messages[-1].payload['client_id'])}}
         return state, config
 
     async def _generate_response(self, chat_id, messages) -> str | None:
