@@ -63,7 +63,7 @@ class InboxRepo:
             InboxORM.messenger == messenger,
             InboxORM.chat_id == chat_id,
             self._filter_pending(max_attempts)
-        )
+        ).order_by(InboxORM.id)
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
 
