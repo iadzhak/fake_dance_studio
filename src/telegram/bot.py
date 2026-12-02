@@ -3,7 +3,7 @@ import random
 
 from pyrogram import Client, filters
 from pyrogram.types import Message
-from pyrogram.errors import RPCError
+from pyrogram.errors import RPCError, FloodWait
 
 from src.core.settings import settings
 from src.dependencies import container
@@ -11,6 +11,9 @@ from src.uow import UnitOfWork
 from src.domain.messenger import MessengerType
 from src.domain import MessageIncoming
 from src.telegram.storage import AsyncPostgresStorage
+from src.core.logging import get_logger
+
+logger = get_logger('Telegram')
 
 app = Client(
     name='client',
@@ -64,21 +67,37 @@ async def outbox_worker():
         uow = await c.get(UnitOfWork)
         async with uow:
             event = await uow.outbox.get_one_pending(MessengerType.TG)
+
             if event is None:
+                print('no events')
                 return
+            print(event.payload)
             try:
-                await app.send_message(event.payload['chat_id'], event.payload['text'])
+                await app.send_message(
+                    chat_id=int(event.payload['chat_id']),
+                    text=event.payload['text']
+                )
                 await uow.outbox.mark_success(event.id)
+                await uow.commit()
+            except FloodWait as e:
+                print(repr(e))
             except RPCError as e:
+                logger.error(e)
                 await uow.outbox.mark_failed(event.id, str(e))
+                await uow.commit()
             except Exception as e:
                 raise
 
 
 async def sending_messages():
     while True:
-        await outbox_worker()
-        await asyncio.sleep(random.randint(5, 10))  # jitter sleep
+        try:
+            await outbox_worker()
+            await asyncio.sleep(random.randint(5, 10))  # jitter sleep
+        except Exception as e:
+            logger.error(e)
+        except asyncio.CancelledError:
+            break
 
 
 async def main():
