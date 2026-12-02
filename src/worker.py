@@ -14,7 +14,7 @@ from src.ai.state import State
 logger = get_logger('Inbox')
 
 
-class InboxWorker:
+class TGInboxWorker:
     TIMEOUT: int = 5
 
     def __init__(self, uow: UnitOfWork, agent: CompiledStateGraph, timeout: int = TIMEOUT):
