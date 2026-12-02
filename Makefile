@@ -2,7 +2,7 @@ api:
 	fastapi dev
 
 send:
-	python -m dev.tg
+	PYTHONUTF8=1 python -m dev.tg
 
 bot:
 	python -m src.telegram.bot
