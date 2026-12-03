@@ -12,5 +12,5 @@ agent = create_agent(
     state_schema=State,
     tools=[call_admin, get_available_slots, book_lesson, finish_booking],
     middleware=[guard, choose_topic, build_prompt, publish_booking_result],  # add summarization middleware
-    checkpointer=InMemorySaver()
+    # checkpointer=InMemorySaver()
 )

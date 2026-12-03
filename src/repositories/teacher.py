@@ -22,6 +22,9 @@ class TeacherRepo:
         teachers = await self.get_all(for_booking=for_booking)
         return {t.id: t.full_name for t in teachers}
 
+    async def get_by_id(self, _id: int):
+        return await self._session.get(TeacherORM, _id)
+
 
 def _construct(teacher: TeacherORM) -> Teacher:
     return Teacher(

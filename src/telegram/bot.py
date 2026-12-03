@@ -41,6 +41,7 @@ async def handle_message(client, message: Message) -> None:
                 )
             if not student.ai_response:  # client is not using ai response
                 # don't respond
+                await uow.commit()
                 return
 
             if not message.text:
@@ -67,22 +68,18 @@ async def outbox_worker():
         uow = await c.get(UnitOfWork)
         async with uow:
             event = await uow.outbox.get_one_pending(MessengerType.TG)
-
             if event is None:
-                print('no events')
                 return
-            print(event.payload)
             try:
                 await app.send_message(
                     chat_id=int(event.payload['chat_id']),
                     text=event.payload['text']
                 )
+                logger.info('Сообщение %s успешно отправлено в чат %s', event.id, event.payload['chat_id'])
                 await uow.outbox.mark_success(event.id)
                 await uow.commit()
-            except FloodWait as e:
-                print(repr(e))
             except RPCError as e:
-                logger.error(e)
+                logger.error('Ошибка отправки сообщения %s: %s', event.id, e)
                 await uow.outbox.mark_failed(event.id, str(e))
                 await uow.commit()
             except Exception as e:
@@ -98,16 +95,3 @@ async def sending_messages():
             logger.error(e)
         except asyncio.CancelledError:
             break
-
-
-async def main():
-    await app.connect()
-    try:
-        await outbox_worker()
-    finally:
-        await app.stop()
-        # save session
-
-
-if __name__ == '__main__':
-    asyncio.run(main())

@@ -6,6 +6,9 @@ from src.ai.clock import can_answer, set_handoff
 from src.ai.state import State
 from src.dependencies import container
 from src.ml.classifier import classify_message
+from src.core.logging import get_logger
+
+logger = get_logger('AI')
 
 
 @before_agent(can_jump_to=['end'])
@@ -20,10 +23,8 @@ async def guard(state: State, runtime: Runtime):
 async def choose_topic(state: State, runtime: Runtime):
     topic = state.get('topic')
     if not topic:
-        msg = next(
-            (msg for msg in reversed(state['messages']) if isinstance(msg, HumanMessage)),
-            None,
-        )
+        last_msg = state['messages'][-1]
+        msg = last_msg if isinstance(last_msg, HumanMessage) else None
         if msg is not None:
             async with container() as c:
                 conf = await c.get(ConfigRepo)

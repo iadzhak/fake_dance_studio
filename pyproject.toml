@@ -26,6 +26,7 @@ dependencies = [
     "ollama>=0.6.3",
     "langchain-ollama>=1.2.0",
     "scikit-learn>=1.9.1",
+    "petrovich>=3.0.0",
 ]
 
 [tool.fastapi]

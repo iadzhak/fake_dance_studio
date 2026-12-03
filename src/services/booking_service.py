@@ -74,6 +74,13 @@ class BookingService:
             other=other[:7],
         )
 
+    async def get_available_time(self, teacher_id: int, on_date: date, lessons: int):
+        events = await self._get_events(teacher_id, on_date)
+        slots = self._calculator.calculate_relevant_slots(events, lessons)
+        best = [s.datetime.time() for s in slots if s.rank == 1]
+        other = [s.datetime.time() for s in slots if s.rank != 1]
+        return best, other
+
     async def check_availability(self, teacher_id: int, on_datetime: datetime, lessons: int) -> bool:
         events = await self._get_events(teacher_id, on_datetime.date())
         slots = self._calculator.calculate_relevant_slots(events, lessons)
