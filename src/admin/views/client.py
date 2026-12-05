@@ -1,4 +1,4 @@
-from starlette_admin import IntegerField, StringField, BooleanField
+from starlette_admin import IntegerField, StringField, BooleanField, NumberField
 from starlette_admin.contrib.sqla import ModelView
 
 
@@ -14,7 +14,7 @@ class ClientView(ModelView):
         StringField('name', label='Имя'),
         StringField('surname', label='Фамилия'),
         StringField('phone', label='Телефон'),
-        StringField('tg_username', label='@telegram'),
+        NumberField('tg_id', label='Telegram ID'),
         BooleanField('ai_response', label='Ответ ИИ')
     ]
     inline_editable_fields = ['ai_response']

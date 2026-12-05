@@ -8,4 +8,11 @@ bot:
 	python -m src.telegram.bot
 
 agent:
-	 python -m src.worker
+	python -m src.worker
+
+debug:
+	python -m dev.debug
+
+
+make copy:
+	python -m dev.copy_calendar $(ARGS)

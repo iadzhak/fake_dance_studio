@@ -16,20 +16,26 @@ from src.core.logging import get_logger
 logger = get_logger('Telegram')
 
 app = Client(
-    name='client',
+    name=settings.tg_session_name,
     api_id=settings.tg_api_id,
     api_hash=settings.tg_api_hash,
+    bot_token=settings.tg_bot_token,
     skip_updates=False,
-    storage_engine=AsyncPostgresStorage('client')
+    storage_engine=AsyncPostgresStorage(settings.tg_session_name)
 )
 
 
-@app.on_message(filters=filters.private | filters.bot)  # TODO: only private for production code
+@app.on_message(filters=filters.private)
 async def handle_message(client, message: Message) -> None:
+    if message.outgoing:
+        logger.info('Перехваченное сообщение для %s', message.chat.id)
+    else:
+        logger.info('Входящее сообщение от %s', message.chat.id)
+        print(type(message.chat.id))
     async with container() as c:
         uow = await c.get(UnitOfWork)
         async with uow:
-            student = await uow.clients.get_by_tg(message.chat.username)
+            student = await uow.clients.get_by_tg(message.chat.id)
             if message.outgoing and student is None:  # case we don't have client and we wrote
                 return
             if student is None:  # client wrote us and we need to create it
@@ -37,7 +43,7 @@ async def handle_message(client, message: Message) -> None:
                     name=message.from_user.first_name,
                     surname=message.from_user.last_name,
                     phone=message.from_user.phone_number,
-                    tg_username=message.from_user.username
+                    tg_id=message.from_user.id
                 )
             if not student.ai_response:  # client is not using ai response
                 # don't respond

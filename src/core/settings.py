@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     tz_name: str = 'Europe/Moscow'
     secret_key: str
     debug: bool = False
+
     # GOOGLE API
     google_client_id: str
     google_client_secret: str
@@ -63,6 +64,8 @@ class Settings(BaseSettings):
     # TG
     tg_api_id: str
     tg_api_hash: str
+    tg_bot_token: str | None = None
+    tg_session_name: str = 'client'
 
 
 settings = Settings()

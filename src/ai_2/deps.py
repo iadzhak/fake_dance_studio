@@ -1,8 +1,9 @@
-from dishka.integrations.base import wrap_injection, FromDishka
-from dotenv import load_dotenv
+from dishka import FromDishka
+from dishka.integrations.base import wrap_injection
 
-load_dotenv()
-from repositories import TeacherRepo
+from src.uow import UnitOfWork
+from src.core.settings import Settings
+from src.integrations.google_calendar.client import GoogleCalendarAPI
 from src.dependencies import container
 
 
@@ -15,12 +16,6 @@ def inject(func):
     )
 
 
-if __name__ == '__main__':
-    import asyncio
-
-
-    async def main(service: FromDishka[TeacherRepo]):
-        print(await service.get_all())
-
-
-    asyncio.run(main())
+UowDep = FromDishka[UnitOfWork]
+SettingsDep = FromDishka[Settings]
+CalendarDep = FromDishka[GoogleCalendarAPI]

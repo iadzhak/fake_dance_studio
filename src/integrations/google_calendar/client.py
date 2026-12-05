@@ -66,3 +66,30 @@ class GoogleCalendarAPI:
                 page_token = response.get('nextPageToken')
                 if not page_token:
                     break
+
+    async def create_event(
+        self,
+        start: datetime,
+        end: datetime,
+        summary: str,
+        description: str | None = None,
+        color_id: str | None = None
+    ):
+        async with Aiogoogle(user_creds=self._user_creds, client_creds=self._client_creds) as aiogoogle:
+            await self._refresh_creds(aiogoogle)
+            with translate_errors():
+                calendar = await aiogoogle.discover('calendar')
+                response = await aiogoogle.as_user(
+                    calendar.events.insert(
+                        calendarId=self._calendar_id,
+                        json={
+                            'start': {'dateTime': start.isoformat()},
+                            'end': {'dateTime': end.isoformat()},
+                            'colorId': color_id,
+                            'summary': summary,
+                            'description': description,
+                        }
+                    ),
+                    user_creds=self._user_creds,
+                )
+                return response

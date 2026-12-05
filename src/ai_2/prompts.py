@@ -1,5 +1,8 @@
 from datetime import datetime, timedelta
 
+from langchain.agents.middleware import dynamic_prompt
+
+from src.ai_2.deps import inject, UowDep, SettingsDep
 from src.ai.clock import now
 
 WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
@@ -24,47 +27,46 @@ def pretty_duration(duration: int) -> str:
 
 
 PROMPT_CHANGES = '''
-Текущая заявка: {current}
-Последний вопрос: {last_question}
+Проанализируй диалог клиента с танцевальной студией и верни актуальные параметры записи на текущий момент.
+Учитывай весь диалог. Более поздние решения клиента заменяют предыдущие.
+
+Правила:
+- Извлекай только явно указанные или однозначно согласованные параметры.
+- Предложение студии не считается выбором клиента, пока клиент его не принял.
+- Если клиент изменил параметр, используй новое значение.
+- Запись считается подтверждённой, если клиент явно или по смыслу согласился на предложение студии оформить её.
+- При изменении параметров предыдущее подтверждение теряет силу.
+
 Преподаватели:
 {teachers}
+
 Длительности уроков:
 - 1 урок: {one_lesson_duration}
 - 2 урока: {two_lesson_duration}
-Даты: {days}
-Сегодня: {today}
-Разбери последнюю реплику клиента о записи на одно занятие.
-Извлекай только явно запрошенные изменения из реплики клиента.
-Текущая заявка и последний вопрос нужны для понимания контекста.
-Для неизменённых полей возвращай null. Не копируй значения из заявки.
-Однозначную дату верни в ISO-формате с учётом даты студии.
-При явном снятии ограничения по времени укажи clear_time=true.
 
-«Не совсем», «не подходит» после предложения времени — reject_options.
-«Давайте в 19:15» или «19:15» в ответ на вопрос о выборе времени —
-request_booking с on_time=19:15.
-«Оставьте исходное время» после предложения сдвига — keep_original_time.
-«А 19:15 свободно?» или «А завтра?» — check_availability.
-Если смысл неоднозначен, например «да» после списка окон, верни handoff.
+Даты: {days}
+
+Сегодня: {today}
 '''
 
 
-async def build_prompt_changes(
-    current: str,
-    teacher_mappings: dict[int, str],
-    lesson_duration: int,
-    book_ahead: int,
-    last_question: str | None = None,
+@dynamic_prompt
+@inject
+async def build_prompt(
+    request,
+    uow: UowDep,
+    settings: SettingsDep
 ) -> str:
+    async with uow:
+        teacher_mappings = await uow.teachers.get_id_mapper(for_booking=True)
+    teacher_mappings[0] = 'Другой'
     teachers = [f'- ID {k}: {v}' for k, v in teacher_mappings.items()]
     today = now()
-    days = (pretty_day(today + timedelta(days=i), False) for i in range(book_ahead))
+    days = (pretty_day(today + timedelta(days=i), False) for i in range(settings.book_ahead_days))
     return PROMPT_CHANGES.format(
-        current=current,
-        last_question=last_question or 'Вопрос ещё не задан',
         teachers='\n'.join(teachers),
-        one_lesson_duration=pretty_duration(lesson_duration),
-        two_lesson_duration=pretty_duration(lesson_duration * 2),
+        one_lesson_duration=pretty_duration(settings.lesson_minutes),
+        two_lesson_duration=pretty_duration(settings.lesson_minutes * 2),
         days=','.join(days),
         today=pretty_day(today, True),
     )

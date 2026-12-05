@@ -12,7 +12,7 @@ from src.ai.agent import agent
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await client.start(use_qr=True)
+    await client.start()
     app.state.tg_client = client
     uow = UnitOfWork(SessionLocal)
     inbox = TGInboxWorker(uow, agent)
